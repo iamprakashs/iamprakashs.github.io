@@ -1,284 +1,278 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import { about, lessons, links, profile, research, toolbox } from './data'
+import { useContributions } from './useContributions'
 
-const profile = {
-  name: 'Prakash Samanta',
-  role: 'Lead AI/ML',
-  location: 'India',
-  email: 'hello@example.com',
-  githubUsername: 'iamprakashs',
-  tagline: 'I build intelligent systems that turn complex data into useful products.',
-  intro:
-    'A personal portfolio for AI/ML leadership, applied research, product thinking, and engineering work that moves from prototype to production.',
-  availability: 'Open to AI/ML leadership, research, and product collaborations',
+const sections = [
+  { id: 'about', label: 'About' },
+  { id: 'research', label: 'Research' },
+  { id: 'open-source', label: 'Open source' },
+  { id: 'toolbox', label: 'Toolbox' },
+]
+
+function Icon({ name }: { name: (typeof links)[number]['icon'] | 'arrow' }) {
+  const common = { width: 20, height: 20, viewBox: '0 0 24 24', 'aria-hidden': true }
+  switch (name) {
+    case 'github':
+      return (
+        <svg {...common} fill="currentColor">
+          <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
+        </svg>
+      )
+    case 'notes':
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+          <path d="M14 3v5h5M9 13h6M9 17h6" />
+        </svg>
+      )
+    case 'mail':
+      return (
+        <svg {...common} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+      )
+    case 'arrow':
+      return (
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="arrow">
+          <path d="M7 17 17 7M8 7h9v9" />
+        </svg>
+      )
+  }
 }
 
-const socials = [
-  { label: 'GitHub', href: `https://github.com/${profile.githubUsername || ''}` },
-  { label: 'LinkedIn', href: 'https://linkedin.com/' },
-  { label: 'Email', href: `mailto:${profile.email}` },
-]
-
-const highlights = [
-  { value: 'AI', label: 'Product strategy' },
-  { value: 'ML', label: 'Production systems' },
-  { value: 'R&D', label: 'Applied research' },
-]
-
-const projects = [
-  {
-    name: 'Intelligent Decision Engine',
-    type: 'AI platform',
-    summary:
-      'A decision-support system that combines data pipelines, model orchestration, and human review loops.',
-    stack: ['Machine Learning', 'MLOps', 'Product AI'],
-    href: '#contact',
-  },
-  {
-    name: 'Computer Vision Workflow',
-    type: 'Applied ML',
-    summary:
-      'A production-oriented vision workflow for extracting useful signals from messy real-world inputs.',
-    stack: ['Python', 'Deep Learning', 'Evaluation'],
-    href: '#contact',
-  },
-  {
-    name: 'LLM Automation Layer',
-    type: 'AI agents',
-    summary:
-      'A conversational automation layer with retrieval, tools, guardrails, and measurable task completion.',
-    stack: ['LLMs', 'Agents', 'RAG'],
-    href: '#contact',
-  },
-]
-
-const capabilities = [
-  'AI/ML strategy',
-  'Applied research',
-  'LLM systems',
-  'MLOps architecture',
-  'Data products',
-  'Model evaluation',
-]
-
-const timeline = [
-  {
-    year: 'Now',
-    title: 'Lead AI/ML',
-    description: 'Leading AI product direction, model delivery, evaluation, and production ML systems.',
-  },
-  {
-    year: '2025',
-    title: 'Production intelligence',
-    description: 'Built AI workflows that connect data, models, users, and measurable outcomes.',
-  },
-  {
-    year: '2024',
-    title: 'Applied machine learning',
-    description: 'Worked across experimentation, deployment, monitoring, and business-facing ML use cases.',
-  },
-]
-
-type GitHubRepo = {
-  id: number
-  name: string
-  html_url: string
-  description: string | null
-  language: string | null
-  topics?: string[]
-}
-
-const getInitial = (name: string) => name.trim().charAt(0).toUpperCase() || 'P'
-
-function App() {
-  const [githubRepos, setGithubRepos] = useState<GitHubRepo[]>([])
+function useActiveSection() {
+  const [active, setActive] = useState(sections[0].id)
 
   useEffect(() => {
-    if (!profile.githubUsername) {
-      return
-    }
-
-    const controller = new AbortController()
-
-    fetch(`https://api.github.com/users/${profile.githubUsername}/repos?sort=updated&per_page=6`, {
-      signal: controller.signal,
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        if (visible[0]) setActive(visible[0].target.id)
+      },
+      { rootMargin: '-30% 0px -60% 0px' },
+    )
+    sections.forEach(({ id }) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
     })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Unable to load GitHub projects')
-        }
-        return response.json() as Promise<GitHubRepo[]>
-      })
-      .then((repos) => {
-        setGithubRepos(repos.filter((repo) => !repo.name.includes('.github.io')).slice(0, 3))
-      })
-      .catch(() => {
-        setGithubRepos([])
-      })
-
-    return () => controller.abort()
+    return () => observer.disconnect()
   }, [])
 
-  const visibleProjects = useMemo(() => {
-    if (!githubRepos.length) {
-      return projects
-    }
+  return active
+}
 
-    return githubRepos.map((repo) => ({
-      name: repo.name.replaceAll('-', ' '),
-      type: repo.language || 'GitHub project',
-      summary: repo.description || 'A recent public GitHub project from this profile.',
-      stack: repo.topics?.length ? repo.topics.slice(0, 3) : [repo.language || 'Code'],
-      href: repo.html_url,
-    }))
-  }, [githubRepos])
+function useSpotlight() {
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const move = (event: PointerEvent) => {
+      ref.current?.style.setProperty('--x', `${event.clientX}px`)
+      ref.current?.style.setProperty('--y', `${event.clientY}px`)
+    }
+    window.addEventListener('pointermove', move, { passive: true })
+    return () => window.removeEventListener('pointermove', move)
+  }, [])
+
+  return ref
+}
+
+function useReveal() {
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible')
+            observer.unobserve(entry.target)
+          }
+        }),
+      { rootMargin: '0px 0px -8% 0px' },
+    )
+    document.querySelectorAll('.reveal').forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [])
+}
+
+function Orbit() {
+  return (
+    <svg className="orbit" viewBox="0 0 200 200" aria-hidden>
+      <circle cx="100" cy="100" r="26" className="ring" />
+      <g className="spin fast">
+        <circle cx="100" cy="100" r="50" className="ring dashed" />
+        <circle cx="150" cy="100" r="3.5" className="dot pink" />
+      </g>
+      <g className="spin slow">
+        <circle cx="100" cy="100" r="74" className="ring faint" />
+        <circle cx="100" cy="26" r="3" className="dot violet" />
+      </g>
+      <circle cx="100" cy="100" r="5" className="dot pink core" />
+    </svg>
+  )
+}
+
+function Status({ merged, open }: { merged: number; open: number }) {
+  return (
+    <span className="status-group">
+      {merged > 0 && <span className="status merged">{merged > 1 ? `${merged} merged` : 'merged'}</span>}
+      {open > 0 && <span className="status open">{open > 1 ? `${open} in review` : 'in review'}</span>}
+    </span>
+  )
+}
+
+function App() {
+  const active = useActiveSection()
+  const spotlight = useSpotlight()
+  const contributions = useContributions()
+  useReveal()
 
   return (
-    <main className="site-shell">
-      <section className="hero-section" aria-labelledby="hero-title">
-        <nav className="topbar" aria-label="Primary navigation">
-          <a className="brand" href="#top" aria-label={`${profile.name} home`}>
-            <span className="brand-mark">{getInitial(profile.name)}</span>
-            <span>{profile.name}</span>
-          </a>
-          <div className="nav-links">
-            <a href="#work">Work</a>
-            <a href="#skills">Skills</a>
-            <a href="#contact">Contact</a>
-          </div>
-        </nav>
+    <div className="page" ref={spotlight}>
+      <div className="spotlight" aria-hidden />
+      <a className="skip-link" href="#content">
+        Skip to content
+      </a>
 
-        <div className="hero-grid" id="top">
-          <div className="hero-copy">
-            <div className="status-pill">
-              <span className="pulse-dot" aria-hidden="true" />
-              {profile.availability}
-            </div>
-            <p className="eyebrow">{profile.role} based in {profile.location}</p>
-            <h1 id="hero-title">{profile.tagline}</h1>
-            <p className="hero-intro">{profile.intro}</p>
-            <div className="hero-actions">
-              <a className="button primary-button" href="#work">
-                See the work
-              </a>
-              <a className="button ghost-button" href={`mailto:${profile.email}`}>
-                Start a project
-              </a>
-            </div>
+      <div className="layout">
+        <header className="sidebar">
+          <div>
+            <Orbit />
+            <h1 className="name">
+              <a href="/">{profile.name}</a>
+            </h1>
+            <p className="role">{profile.role}</p>
+            <p className="tagline">{profile.tagline}</p>
+
+            <nav className="nav" aria-label="Sections">
+              <ul>
+                {sections.map((s) => (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`} className={active === s.id ? 'active' : undefined} aria-current={active === s.id ? 'true' : undefined}>
+                      <span className="nav-line" />
+                      <span className="nav-label">{s.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
           </div>
 
-          <aside className="profile-card" aria-label="Profile summary">
-            <div className="orbital-card">
-              <div className="avatar" aria-hidden="true">
-                {getInitial(profile.name)}
-              </div>
-              <div>
-                <p className="card-label">Profile</p>
-                <h2>{profile.name}</h2>
-                <p>{profile.role}</p>
-              </div>
-            </div>
-            <div className="signal-card">
-              <span>Current focus</span>
-              <strong>AI strategy, ML systems, LLM products, and production-ready intelligence.</strong>
-            </div>
-          </aside>
-        </div>
-
-        <div className="metric-row" aria-label="Portfolio highlights">
-          {highlights.map((item) => (
-            <div className="metric-card" key={item.label}>
-              <strong>{item.value}</strong>
-              <span>{item.label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section-block" id="work" aria-labelledby="work-title">
-        <div className="section-heading">
-          <p className="eyebrow">Selected work</p>
-          <h2 id="work-title">AI/ML projects with real product direction.</h2>
-          <p>
-            Add your GitHub username in <code>profile.githubUsername</code> to pull recent
-            public repositories into this section automatically.
-          </p>
-        </div>
-
-        <div className="project-grid">
-          {visibleProjects.map((project, index) => (
-            <a className="project-card" href={project.href} key={project.name} rel="noreferrer" target={project.href.startsWith('http') ? '_blank' : undefined}>
-              <div className="project-visual" aria-hidden="true">
-                <span>0{index + 1}</span>
-              </div>
-              <div className="project-content">
-                <p>{project.type}</p>
-                <h3>{project.name}</h3>
-                <span>{project.summary}</span>
-                <div className="tag-row">
-                  {project.stack.map((item) => (
-                    <small key={item}>{item}</small>
-                  ))}
-                </div>
-              </div>
-            </a>
-          ))}
-        </div>
-      </section>
-
-      <section className="section-block split-section" id="skills" aria-labelledby="skills-title">
-        <div className="section-heading compact-heading">
-          <p className="eyebrow">Capabilities</p>
-          <h2 id="skills-title">From research ideas to production AI systems.</h2>
-        </div>
-        <div className="capability-grid">
-          {capabilities.map((capability) => (
-            <div className="capability-card" key={capability}>
-              {capability}
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="section-block timeline-section" aria-labelledby="timeline-title">
-        <div className="section-heading compact-heading">
-          <p className="eyebrow">Background</p>
-          <h2 id="timeline-title">Built around practical intelligence and measurable outcomes.</h2>
-        </div>
-        <div className="timeline">
-          {timeline.map((item) => (
-            <article className="timeline-item" key={item.title}>
-              <span>{item.year}</span>
-              <div>
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="contact-section" id="contact" aria-labelledby="contact-title">
-        <p className="eyebrow">Contact</p>
-        <h2 id="contact-title">Have an AI problem worth solving properly?</h2>
-        <p>
-          Send a short note about the goal, data, users, and timeline. I will help shape it
-          into a practical AI/ML direction.
-        </p>
-        <div className="contact-actions">
-          <a className="button primary-button" href={`mailto:${profile.email}`}>
-            {profile.email}
-          </a>
-          <div className="social-links" aria-label="Social links">
-            {socials.map((social) => (
-              <a key={social.label} href={social.href} target="_blank" rel="noreferrer">
-                {social.label}
-              </a>
+          <ul className="socials" aria-label="Elsewhere">
+            {links.map((l) => (
+              <li key={l.label}>
+                <a href={l.href} target={l.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" aria-label={l.label} title={l.label}>
+                  <Icon name={l.icon} />
+                </a>
+              </li>
             ))}
-          </div>
-        </div>
-      </section>
-    </main>
+          </ul>
+        </header>
+
+        <main id="content" className="content">
+          <section id="about" className="section" aria-label="About">
+            <h2 className="section-title">About</h2>
+            {about.map((p) => (
+              <p key={p.slice(0, 24)} className="prose reveal">
+                {p}
+              </p>
+            ))}
+          </section>
+
+          <section id="research" className="section" aria-label="Research">
+            <h2 className="section-title">Research</h2>
+            <p className="prose reveal">
+              Seven working notes on ideas that could reshape commerce. Each comes with a small experiment that runs on a
+              laptop with a local model, meant to find out whether the idea deserves a proper study, not to settle it.
+            </p>
+
+            <ol className="cards">
+              {research.map((r, i) => (
+                <li key={r.title} className="card reveal">
+                  <span className="card-index">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <h3 className="card-title">
+                      <a href={r.note} target="_blank" rel="noreferrer">
+                        <span className="card-link-overlay" />
+                        {r.title}
+                        <Icon name="arrow" />
+                      </a>
+                    </h3>
+                    <p className="card-idea">{r.idea}</p>
+                    <p className="card-finding">
+                      <span className="finding-label">Finding</span>
+                      {r.finding}
+                    </p>
+                    <a className="card-secondary" href={r.experiment} target="_blank" rel="noreferrer">
+                      Experiment and results
+                    </a>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <h3 className="subheading reveal">Three lessons that kept coming back</h3>
+            <div className="lessons">
+              {lessons.map((l, i) => (
+                <article key={l.title} className="lesson reveal">
+                  <span className="lesson-number">{i + 1}</span>
+                  <h4>{l.title}</h4>
+                  <p>{l.body}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section id="open-source" className="section" aria-label="Open source">
+            <h2 className="section-title">Open source</h2>
+            <p className="prose reveal">
+              Fixes and small features I have sent to other people's projects. Most start from a bug someone reported,
+              and each one comes with a test and changes as little as it can.
+            </p>
+            <ul className="oss">
+              {contributions.map((c) => (
+                <li key={c.repo} className="oss-row reveal">
+                  <a href={c.url} target="_blank" rel="noreferrer">
+                    <span className="oss-repo">
+                      {c.repo}
+                      <Icon name="arrow" />
+                    </span>
+                    <span className="oss-title">{c.title}</span>
+                    <Status merged={c.merged} open={c.open} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a className="more-link reveal" href={`https://github.com/pulls?q=author%3A${profile.github}+is%3Apr+-user%3A${profile.github}`} target="_blank" rel="noreferrer">
+              All pull requests on GitHub <Icon name="arrow" />
+            </a>
+          </section>
+
+          <section id="toolbox" className="section" aria-label="Toolbox">
+            <h2 className="section-title">Toolbox</h2>
+            <div className="toolbox">
+              {toolbox.map((t) => (
+                <div key={t.group} className="tool-group reveal">
+                  <h3>{t.group}</h3>
+                  <ul>
+                    {t.items.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <footer className="footer">
+            <p>
+              Say hello at <a href={`mailto:${profile.email}`}>{profile.email}</a>.
+            </p>
+            <p className="footer-small">Built with React and Vite. Layout inspired by Brittany Chiang.</p>
+          </footer>
+        </main>
+      </div>
+    </div>
   )
 }
 

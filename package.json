@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "deploy": "npm run build && touch dist/.nojekyll && cd dist && git init -q -b gh-pages && git add -A && git commit -qm \"Deploy $(date -u +%Y-%m-%dT%H:%MZ)\" && git push -qf https://github.com/iamprakashs/iamprakashs.github.io.git gh-pages && rm -rf .git"
   },
   "dependencies": {
     "react": "^19.2.7",
