@@ -1,7 +1,7 @@
 export const profile = {
   name: 'Prakash Samanta',
-  role: 'Lead AI/ML Engineer',
-  tagline: 'I build AI agents, and the evaluations and guardrails that keep them honest.',
+  role: 'Technical Lead · Software Engineer',
+  tagline: 'I lead teams building backend systems and AI products, and I still write a lot of the code.',
   email: 'prakashsamanta365@gmail.com',
   github: 'prakashsam25',
 }
@@ -13,8 +13,8 @@ export const links = [
 ] as const
 
 export const about = [
-  'I work on AI systems that get better the more they are used. In practice that means agents that are scored on every attempt, people who step in only where the model is unsure, and release gates that promote a new version only when it beats the one already running.',
-  'Most of my days go into conversational shopping assistants: search that understands what a shopper means, replies that never invent a fact, and traces that explain every decision. I care about the unglamorous parts, evals, limits written in code, and tests that reproduce a bug before it is fixed, because that is what makes a model useful outside a demo.',
+  'I am a technical lead and software engineer. I design and build backend services, lead the team that ships them, and increasingly put AI into the products we build, from agents and retrieval to the evaluations that decide whether a new version is good enough to release.',
+  'Most of my days go into conversational shopping assistants: the services behind them, search that understands what a shopper means, replies that never invent a fact, and traces that explain every decision. I care about the unglamorous parts, clear interfaces, limits written in code, and tests that reproduce a bug before it is fixed, because that is what makes software useful outside a demo.',
   'Lately I have been writing about a stranger question: what changes when the buyer is an agent too.',
 ]
 
@@ -99,8 +99,8 @@ export const fallbackContributions: Contribution[] = [
 ]
 
 export const toolbox = [
-  { group: 'Models', items: ['PyTorch', 'Hugging Face TRL', 'vLLM', 'LLM APIs'] },
-  { group: 'Agents', items: ['LangGraph', 'MCP', 'Retrieval', 'Tool use'] },
-  { group: 'Reliability', items: ['Evals', 'Langfuse', 'Guardrails', 'Release gates'] },
   { group: 'Languages', items: ['Python', 'TypeScript', 'SQL'] },
+  { group: 'Backend', items: ['APIs', 'Services', 'Databases', 'System design'] },
+  { group: 'AI', items: ['LLM APIs', 'LangGraph', 'MCP', 'Retrieval', 'PyTorch', 'vLLM'] },
+  { group: 'Reliability', items: ['Testing', 'Evals', 'Langfuse', 'Guardrails'] },
 ]
